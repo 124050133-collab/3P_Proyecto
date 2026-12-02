@@ -1,24 +1,313 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>{% block title %}Welcome!{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
-        {% block stylesheets %}
-        {% endblock %}
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistema Inteligente de Orientación Académica | UPQ{% endblock %}</title>
+    
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
-        {% block javascripts %}
-            {% block importmap %}{{ importmap('app') }}{% endblock %}
-        {% endblock %}
+    <style>
+        :root {
+            --upq-primary: #800020; /* Borgoña / Guinda universitario */
+            --upq-primary-dark: #580016;
+            --upq-primary-light: #a31d36;
+            --upq-secondary: #0f172a;
+            --upq-accent: #f59e0b;
+            --upq-bg: #f8fafc;
+            --upq-surface: #ffffff;
+            --upq-border: #e2e8f0;
+            --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
 
-        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
-        {% if frankenphp_hot_reload %}
-        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
-        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
-        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
-        {% endif %}
-    </head>
-    <body>
-        {% block body %}{% endblock %}
-    </body>
+        body {
+            font-family: var(--font-main);
+            background-color: var(--upq-bg);
+            color: #1e293b;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #111827 0%, #0f172a 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1030;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-brand {
+            padding: 1.5rem 1.25rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .sidebar-nav {
+            padding: 1rem 0.75rem;
+            flex-grow: 1;
+        }
+
+        .nav-item-header {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #94a3b8;
+            font-weight: 700;
+            padding: 0.75rem 0.75rem 0.35rem 0.75rem;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.65rem 0.85rem;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            font-size: 0.92rem;
+            transition: all 0.2s ease;
+            margin-bottom: 0.25rem;
+        }
+
+        .sidebar-link:hover {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.08);
+            transform: translateX(3px);
+        }
+
+        .sidebar-link.active {
+            color: #ffffff;
+            background: linear-gradient(90deg, var(--upq-primary) 0%, var(--upq-primary-light) 100%);
+            box-shadow: 0 4px 12px rgba(128, 0, 32, 0.35);
+        }
+
+        .sidebar-link i {
+            font-size: 1.15rem;
+        }
+
+        /* Main Content Layout */
+        .main-wrapper {
+            margin-left: 280px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            background-color: var(--upq-surface);
+            border-bottom: 1px solid var(--upq-border);
+            padding: 0.85rem 1.75rem;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Teacher Selector Badge */
+        .teacher-badge {
+            background: #f1f5f9;
+            border: 1px solid var(--upq-border);
+            border-radius: 9999px;
+            padding: 0.35rem 1rem;
+            font-size: 0.88rem;
+        }
+
+        /* Cards and Elements */
+        .card {
+            border: 1px solid var(--upq-border);
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            background-color: var(--upq-surface);
+        }
+
+        .card-header {
+            background-color: transparent;
+            border-bottom: 1px solid var(--upq-border);
+            padding: 1rem 1.25rem;
+            font-weight: 600;
+        }
+
+        .badge-risk-alto {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            font-weight: 600;
+        }
+
+        .badge-risk-medio {
+            background-color: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fcd34d;
+            font-weight: 600;
+        }
+
+        .badge-risk-bajo {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+            font-weight: 600;
+        }
+
+        .stat-card-val {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .font-mono {
+            font-family: var(--font-mono);
+        }
+
+        @media (max-width: 991.98px) {
+            .sidebar {
+                margin-left: -280px;
+            }
+            .sidebar.show {
+                margin-left: 0;
+            }
+            .main-wrapper {
+                margin-left: 0;
+            }
+        }
+    </style>
+
+    {% block stylesheets %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="d-flex align-items-center gap-2">
+                <div class="bg-danger text-white rounded-3 p-2 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background-color: var(--upq-primary) !important;">
+                    <i class="bi bi-mortarboard-fill fs-5"></i>
+                </div>
+                <div>
+                    <h6 class="mb-0 fw-bold text-white tracking-wide">UPQ | SISTEMA IA</h6>
+                    <small class="text-secondary-emphasis" style="font-size: 0.72rem; color: #94a3b8 !important;">Orientación Académica TI</small>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-item-header">Panel de Control</div>
+            <a href="{{ path('app_dashboard') }}" class="sidebar-link {% if app.request.attributes.get('_route') in ['app_dashboard', 'app_home', 'app_student_show'] %}active{% endif %}">
+                <i class="bi bi-speedometer2"></i>
+                <span>Dashboard Docente</span>
+            </a>
+
+            <div class="nav-item-header">Módulos Inteligentes</div>
+            <a href="{{ path('app_advisor_chat') }}" class="sidebar-link {% if app.request.attributes.get('_route') == 'app_advisor_chat' %}active{% endif %}">
+                <i class="bi bi-chat-quote-fill"></i>
+                <span>Asistente LLM (Chat)</span>
+            </a>
+            <a href="{{ path('app_rules_engine') }}" class="sidebar-link {% if app.request.attributes.get('_route') == 'app_rules_engine' %}active{% endif %}">
+                <i class="bi bi-diagram-3-fill"></i>
+                <span>Lógica Proposicional</span>
+            </a>
+
+            <div class="nav-item-header">Verificación y Rúbrica</div>
+            <a href="{{ path('app_test_cases') }}" class="sidebar-link {% if app.request.attributes.get('_route') == 'app_test_cases' %}active{% endif %}">
+                <i class="bi bi-check2-all"></i>
+                <span>10 Casos de Prueba</span>
+            </a>
+        </nav>
+
+        <!-- Sidebar Footer / Docente Activo -->
+        <div class="p-3 border-top border-secondary-subtle" style="background: rgba(0, 0, 0, 0.25);">
+            <div class="d-flex align-items-center gap-2">
+                <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
+                    <i class="bi bi-person-badge-fill"></i>
+                </div>
+                <div class="text-truncate">
+                    <div class="text-white fw-semibold small text-truncate">
+                        {% if teacher is defined %}{{ teacher.name }}{% else %}Profesor Docente{% endif %}
+                    </div>
+                    <small class="text-muted" style="font-size: 0.7rem;">Sesión Docente Activa</small>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <!-- Top Navbar -->
+        <header class="top-navbar d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" onclick="document.querySelector('.sidebar').classList.toggle('show')">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <div>
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle me-2">Fundamentos de IA</span>
+                    <span class="text-secondary small fw-medium">Ingeniería en Tecnologías de la Información e Innovación Digital</span>
+                </div>
+            </div>
+
+            <!-- Selector de Profesor Activo para Simulación -->
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small d-none d-md-inline"><i class="bi bi-arrow-repeat me-1"></i>Cambiar Profesor:</span>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-dark dropdown-toggle rounded-pill px-3" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-fill-gear me-1"></i>
+                        {% if teacher is defined %}{{ teacher.name }}{% else %}Cambiar Profesor{% endif %}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><h6 class="dropdown-header">Profesores con Grupos Asignados:</h6></li>
+                        <li><a class="dropdown-item" href="{{ path('app_switch_teacher', {'id': 1}) }}"><i class="bi bi-check-circle me-1"></i> Dr. Roberto Gómez Peña (IA y ED)</a></li>
+                        <li><a class="dropdown-item" href="{{ path('app_switch_teacher', {'id': 2}) }}"><i class="bi bi-circle me-1"></i> Mtra. Argelia Mendoza Silva (Redes)</a></li>
+                        <li><a class="dropdown-item" href="{{ path('app_switch_teacher', {'id': 3}) }}"><i class="bi bi-circle me-1"></i> Ing. Carlos Navarrete Ramos (Web)</a></li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- Flash Messages -->
+        <div class="container-fluid px-4 pt-3">
+            {% for label, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ label }} alert-dismissible fade show shadow-sm" role="alert">
+                        <i class="bi bi-info-circle-fill me-2"></i>{{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+
+        <!-- Page Main Body -->
+        <main class="container-fluid px-4 py-3 flex-grow-1">
+            {% block body %}{% endblock %}
+        </main>
+
+        <!-- Footer -->
+        <footer class="py-3 px-4 border-top bg-white text-muted small mt-auto">
+            <div class="d-flex flex-wrap justify-content-between align-items-center">
+                <span>&copy; {{ "now"|date("Y") }} <strong>Universidad Politécnica de Querétaro</strong> — Fundamentos de Inteligencia Artificial.</span>
+                <span>Modelo: Lógica Proposicional + Machine Learning Supervisado + LLM con Guardrails Éticos</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Bootstrap 5.3 Bundle JS with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    <!-- Chart.js 4.4 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+    {% block javascripts %}{% endblock %}
+</body>
 </html>

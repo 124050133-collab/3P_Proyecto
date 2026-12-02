@@ -1,0 +1,320 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Base de Conocimientos y Lógica Proposicional | UPQ{% endblock %}
+
+{% block body %}
+<!-- Encabezado -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="h3 fw-bold mb-1">
+            <i class="bi bi-diagram-3-fill text-danger me-2"></i>Base de Conocimientos y Reglas de Lógica Proposicional
+        </h2>
+        <p class="text-muted mb-0">
+            Formalización de las 5 situaciones académicas, variables atómicas y motor de inferencia Modus Ponens
+        </p>
+    </div>
+    <span class="badge bg-secondary-subtle text-secondary border px-3 py-2 font-mono">
+        Inferencia: (P ∧ (P → Q)) ⊢ Q
+    </span>
+</div>
+
+<!-- Fundamentación Teórica del Sistema Basado en Reglas -->
+<div class="card mb-4 border-primary-subtle bg-primary-subtle bg-opacity-10">
+    <div class="card-body">
+        <h5 class="fw-bold text-primary mb-2">
+            <i class="bi bi-mortarboard-fill me-2"></i>Marco Teórico: Sistemas Basados en Conocimiento
+        </h5>
+        <p class="small text-secondary mb-2" style="line-height: 1.6;">
+            En Inteligencia Artificial Simbólica, un <strong>Sistema Basado en Reglas</strong> modela el conocimiento de un orientador o tutor universitario mediante proposiciones lógicas discretas con valores de verdad en el conjunto Booleano <code>{Verdadero, Falso}</code>. Cuando se verifican las condiciones del antecedente, se aplica la regla de inferencia <em>Modus Ponendo Ponens</em> para derivar formalmente la conclusión y su recomendación correctiva, asegurando una toma de decisiones 100% auditable y determinista.
+        </p>
+    </div>
+</div>
+
+<!-- SECCIÓN 1: Catálogo de las 5 Situaciones Académicas -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-card-checklist text-danger me-2"></i>Las 5 Problemáticas Académicas Formalizadas
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="row g-0">
+            {% for sitKey, sit in situations %}
+                <div class="col-12 col-md-6 col-xl-4 p-3 border-bottom border-end">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="badge bg-dark-subtle text-dark border font-mono fw-bold">{{ sit.code }}</span>
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle small">{{ sit.category }}</span>
+                    </div>
+                    <h6 class="fw-bold text-dark mb-1">{{ sit.title }}</h6>
+                    <p class="small text-muted mb-2" style="font-size: 0.83rem;">{{ sit.description }}</p>
+                    <div class="p-2 rounded bg-light border small text-secondary">
+                        <strong class="text-dark d-block mb-1"><i class="bi bi-bullseye text-danger me-1"></i>Objetivo de Intervención:</strong>
+                        {{ sit.objective }}
+                    </div>
+                </div>
+            {% endfor %}
+            <div class="col-12 col-md-6 col-xl-4 p-3 bg-light d-flex flex-column justify-content-center text-center">
+                <i class="bi bi-shield-check text-success fs-1 mb-2"></i>
+                <h6 class="fw-bold text-dark mb-1">Rúbrica Institucional UPQ</h6>
+                <p class="small text-muted mb-0">Cada situación cuenta con variables atómicas cuantificables y reglas de decisión evaluadas por el sistema.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECCIÓN 2: Tabla Formal de Reglas de Producción -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+        <h5 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-code-slash text-danger me-2"></i>Tabla Formal de Reglas de Decisión
+        </h5>
+        <span class="badge bg-light text-secondary border font-mono">11 Reglas de Producción</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th style="width: 75px;" class="text-center font-mono">Regla</th>
+                        <th>Expresión Proposicional</th>
+                        <th>Antecedente (Condición Verificada)</th>
+                        <th>Consecuente (Conclusión Inmediata)</th>
+                        <th>Acción Recomendada</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rule in rules %}
+                        <tr>
+                            <td class="text-center font-mono fw-bold text-primary">{{ rule.id }}</td>
+                            <td>
+                                <span class="badge bg-dark-subtle text-dark border font-mono px-2 py-1">
+                                    {{ rule.formula }}
+                                </span>
+                                <div class="text-muted small" style="font-size: 0.75rem;">{{ rule.situation }}</div>
+                            </td>
+                            <td class="small fw-semibold text-secondary">{{ rule.antecedent }}</td>
+                            <td class="small text-danger fw-semibold">{{ rule.consequent }}</td>
+                            <td class="small text-muted" style="max-width: 250px;">{{ rule.action }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- SECCIÓN 3: Sandbox Interactivo de Lógica Proposicional (JS Live Evaluator) -->
+<div class="card shadow-sm border-danger-subtle mb-4">
+    <div class="card-header bg-danger-subtle bg-opacity-25 d-flex align-items-center justify-content-between py-3">
+        <div>
+            <h5 class="mb-0 fw-bold text-danger">
+                <i class="bi bi-sliders me-2"></i>Sandbox Interactivo: Simulador de Modus Ponens
+            </h5>
+            <small class="text-muted">Activa o desactiva las proposiciones atómicas para ver cómo el motor deduce la conclusión en tiempo real.</small>
+        </div>
+        <span class="badge bg-danger text-white">JavaScript Engine</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-12 col-lg-6 border-end">
+                <h6 class="fw-bold text-secondary mb-3">Conmutador de Variables Atómicas:</h6>
+                
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_P1" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_P1"><strong>P1</strong>: Promedio parcial menor a 7.0 (Reprobatorio)</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_P2" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_P2"><strong>P2</strong>: Asistencia acumulada menor al 80% (Inasistencia crítica)</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_P3" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_P3"><strong>P3</strong>: Entrega de tareas menor al 70%</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_Q1" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_Q1"><strong>Q1</strong>: Arrastre de materias reprobadas (≥ 1)</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_Q2" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_Q2"><strong>Q2</strong>: Adeudo de asignaturas prerrequisito</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_S1" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_S1"><strong>S1</strong>: Dedica menos de 6 horas de estudio por semana</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_S2" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_S2"><strong>S2</strong>: Carencia de plan o agenda de estudio</label>
+                </div>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input logic-switch" type="checkbox" id="sw_W1" onchange="runLiveInference()">
+                    <label class="form-check-label small" for="sw_W1"><strong>W1</strong>: El estudiante cuenta con empleo laboral activo</label>
+                </div>
+            </div>
+
+            <!-- Panel de Deducciones Dinámicas -->
+            <div class="col-12 col-lg-6">
+                <h6 class="fw-bold text-secondary mb-3">Deducciones Inmediatas (Consecuentes Derivados):</h6>
+                <div id="liveDeductionsContainer" class="d-flex flex-column gap-2">
+                    <!-- Rellenado dinámicamente con JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECCIÓN 4: Base de Conocimientos (Preguntas y Respuestas Frecuentes) -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+        <h5 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-question-circle-fill text-danger me-2"></i>Base de Conocimientos: Preguntas y Respuestas (Q&amp;A)
+        </h5>
+        <span class="badge bg-light text-secondary border">Vinculadas a Reglas de Decisión</span>
+    </div>
+    <div class="card-body">
+        <div class="accordion" id="qaAccordion">
+            {% for qa in qa_list %}
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="qaHeading{{ loop.index }}">
+                        <button class="accordion-button {% if not loop.first %}collapsed{% endif %} small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#qaCollapse{{ loop.index }}">
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle me-2 font-mono">{{ qa.situation }}</span>
+                            <span class="badge bg-secondary-subtle text-secondary border me-2 font-mono">{{ qa.rule }}</span>
+                            {{ qa.question }}
+                        </button>
+                    </h2>
+                    <div id="qaCollapse{{ loop.index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#qaAccordion">
+                        <div class="accordion-body small text-secondary bg-light">
+                            <strong class="text-dark"><i class="bi bi-chat-left-text text-danger me-1"></i>Orientación establecida:</strong> {{ qa.answer }}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- SECCIÓN 5: Diagrama de Funcionamiento y Flujo de Interacción Usuario-Sistema -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+        <h5 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-diagram-2-fill text-danger me-2"></i>Diagrama del Flujo de Interacción Usuario ↔ Sistema
+        </h5>
+        <span class="badge bg-primary-subtle text-primary border">Flujo Completo (Guardrails + Lógica + ML + LLM)</span>
+    </div>
+    <div class="card-body text-center bg-white">
+        <pre class="mermaid text-start">
+flowchart LR
+    U(["Usuario: Docente / Estudiante"]) -->|"1. Consulta o selección de alumno"| F["Filtros Éticos de Entrada\n(PII, CURP, Sesgo, Anti-Trampa)"]
+    F -->|"Bloqueado"| B["Respuesta Segura de Rechazo\n(Sin procesar datos sensibles)"]
+    F -->|"Permitido"| C["Clasificador de Situación\n(SIT-01 a SIT-05)"]
+    C --> ML["Modelo Machine Learning\n(Sigmoide + XAI)"]
+    C --> LP["Motor Lógica Proposicional\n(Modus Ponens R00..R11)"]
+    ML --> CTX["Contexto Unificado\n(Riesgo + Reglas Activadas)"]
+    LP --> CTX
+    CTX --> LLM["Generación LLM / Respaldo\n(Gemini / OpenAI / Reglas)"]
+    LLM --> OUT["Guardrail de Salida\n(Sanitización y Coherencia)"]
+    OUT --> DB[("MySQL: EP_Proyecto\ndiagnosticos_academicos")]
+    OUT -->|"2. Orientación personalizada"| U
+        </pre>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+    if (typeof mermaid !== 'undefined') {
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    }
+    function runLiveInference() {
+        const p1 = document.getElementById('sw_P1').checked;
+        const p2 = document.getElementById('sw_P2').checked;
+        const p3 = document.getElementById('sw_P3').checked;
+        const q1 = document.getElementById('sw_Q1').checked;
+        const q2 = document.getElementById('sw_Q2').checked;
+        const s1 = document.getElementById('sw_S1').checked;
+        const s2 = document.getElementById('sw_S2').checked;
+        const w1 = document.getElementById('sw_W1').checked;
+
+        const container = document.getElementById('liveDeductionsContainer');
+        container.innerHTML = '';
+
+        let deductions = [];
+
+        if (p1 && p2) {
+            deductions.push({
+                rule: 'R01: (P1 ∧ P2) → R01',
+                text: 'ALERTA CRÍTICA: Alto riesgo de reprobación por inasistencia y bajo rendimiento.',
+                color: 'danger',
+                action: 'Contrato pedagógico y tutoría urgente.'
+            });
+        }
+        if (p1 && p3) {
+            deductions.push({
+                rule: 'R02: (P1 ∧ P3) → R02',
+                text: 'RIESGO FORMATIVO: Incumplimiento sistemático de entregas.',
+                color: 'warning',
+                action: 'Plan de regularización de evidencias.'
+            });
+        }
+        if (!p1 && p2) {
+            deductions.push({
+                rule: 'R03: (¬P1 ∧ P2) → R03',
+                text: 'RIESGO REGLAMENTARIO: Peligro de perder derecho a examen por faltas.',
+                color: 'warning',
+                action: 'Notificación institucional de faltas.'
+            });
+        }
+        if (q1 && q2) {
+            deductions.push({
+                rule: 'R04: (Q1 ∧ Q2) → R04',
+                text: 'SITUACIÓN CURRICULAR COMPROMETIDA: Bloqueo de seriación.',
+                color: 'danger',
+                action: 'Inscribir recursamiento antes de materias superiores.'
+            });
+        }
+        if (s1 && s2) {
+            deductions.push({
+                rule: 'R06: (S1 ∧ S2) → R06',
+                text: 'DÉFICIT DE GESTIÓN DEL TIEMPO Y PROPOSITIVIDAD ACADÉMICA.',
+                color: 'warning',
+                action: 'Técnica Pomodoro y calendario estructurado.'
+            });
+        }
+        if (w1 && q1) {
+            deductions.push({
+                rule: 'R10: (W1 ∧ Q1) → R10',
+                text: 'CONFLICTO LABORAL-ACADÉMICO SEVERO.',
+                color: 'danger',
+                action: 'Ajuste a trayectoria con carga reducida.'
+            });
+        }
+
+        if (deductions.length === 0) {
+            container.innerHTML = `
+                <div class="alert alert-success d-flex align-items-center gap-2 mb-0">
+                    <i class="bi bi-check-circle-fill fs-5"></i>
+                    <div>Ninguna regla crítica activada. El estudiante mantiene un perfil regular y seguro.</div>
+                </div>
+            `;
+        } else {
+            deductions.forEach(d => {
+                const div = document.createElement('div');
+                div.className = `p-3 rounded border border-${d.color}-subtle bg-${d.color}-subtle bg-opacity-25`;
+                div.innerHTML = `
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="badge bg-${d.color} font-mono">${d.rule}</span>
+                        <span class="badge bg-white text-dark border small">Modus Ponens</span>
+                    </div>
+                    <div class="small fw-bold text-dark mt-1">${d.text}</div>
+                    <div class="small text-secondary mt-1"><i class="bi bi-arrow-right-short text-danger"></i>${d.action}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', runLiveInference);
+</script>
+{% endblock %}

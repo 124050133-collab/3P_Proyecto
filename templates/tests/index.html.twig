@@ -1,0 +1,163 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Banco de Casos de Prueba (Evidencias) | UPQ{% endblock %}
+
+{% block body %}
+<!-- Encabezado -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="h3 fw-bold mb-1">
+            <i class="bi bi-check2-all text-danger me-2"></i>Banco de {{ total_count }} Casos de Prueba y Validación
+        </h2>
+        <p class="text-muted mb-0">
+            Evidencias formales ejecutadas en tiempo real contra Lógica Proposicional, Machine Learning y Guardrails Éticos
+        </p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        {% if passed_count == total_count %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 font-mono fs-6">
+                <i class="bi bi-check-circle-fill me-1"></i>{{ passed_count }} / {{ total_count }} CASOS VERIFICADOS (PASSED)
+            </span>
+        {% else %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 font-mono fs-6">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ passed_count }} / {{ total_count }} CASOS APROBADOS
+            </span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Resumen Metodológico de Pruebas -->
+<div class="card mb-4 border-info-subtle bg-info-subtle bg-opacity-10">
+    <div class="card-body">
+        <h6 class="fw-bold text-info-emphasis mb-1">
+            <i class="bi bi-journal-check me-2"></i>Metodología de Validación Dinámica (Criterios de Aceptación):
+        </h6>
+        <p class="small text-secondary mb-0" style="line-height: 1.55;">
+            Se evalúan {{ total_count }} casos deterministas que cubren las 5 situaciones académicas obligatorias, la clasificación logística sigmoide de Machine Learning, la interpretación de lenguaje natural (LLM) y los 3 guardrails de seguridad (PII con CURP/contraseñas, anti-discriminación e integridad académica). Cada tarjeta comprueba automáticamente si las reglas disparadas, el nivel de riesgo ML y el bloqueo ético coinciden con la salida teórica esperada.
+        </p>
+    </div>
+</div>
+
+<!-- Listado de los Casos de Prueba -->
+<div class="row g-4">
+    {% for item in test_cases %}
+        {% set tc = item.case %}
+        {% set st = item.student %}
+        {% set logic = item.logic %}
+        {% set ml = item.ml %}
+        {% set llm = item.llm %}
+        {% set isPassed = item.passed %}
+
+        <div class="col-12 col-xl-6">
+            <div class="card h-100 shadow-sm border-start border-4 border-{{ isPassed ? 'success' : 'danger' }}">
+                <!-- Header de la Tarjeta del Caso -->
+                <div class="card-header bg-white d-flex align-items-center justify-content-between py-3">
+                    <div>
+                        <span class="badge bg-dark-subtle text-dark border font-mono mb-1">CASO #{{ "%02d"|format(tc.id) }}</span>
+                        <h6 class="fw-bold mb-0 text-dark">{{ tc.name }}</h6>
+                    </div>
+                    {% if isPassed %}
+                        <span class="badge bg-success text-white px-2 py-1">
+                            <i class="bi bi-check-lg me-1"></i>PASSED
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger text-white px-2 py-1">
+                            <i class="bi bi-x-lg me-1"></i>FAILED
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="card-body">
+                    <!-- Situación Objetivo -->
+                    <div class="mb-3">
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle small">
+                            Objetivo: {{ tc.situation_target }}
+                        </span>
+                        {% if tc.profile is defined %}
+                            <span class="small text-muted ms-2">
+                                <i class="bi bi-cpu me-1"></i>{{ tc.profile.name }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Entradas Observadas -->
+                    <div class="p-2 rounded bg-light border mb-3">
+                        <small class="fw-bold text-secondary text-uppercase d-block mb-1" style="font-size: 0.72rem;">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Vector de Entrada Observado (Inputs):
+                        </small>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for key, val in tc.inputs %}
+                                <span class="badge bg-white text-dark border font-mono small">
+                                    {{ key }}: <strong>{{ val }}</strong>
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Comparativa: Salida Esperada vs Salida Obtenida -->
+                    <div class="row g-2 mb-3">
+                        <!-- Salida Esperada (Teórica) -->
+                        <div class="col-12 col-sm-6">
+                            <div class="p-2 rounded border border-secondary-subtle bg-white h-100">
+                                <small class="fw-bold text-secondary text-uppercase d-block mb-1" style="font-size: 0.7rem;">
+                                    Salida Esperada (Teórica):
+                                </small>
+                                <div class="small fw-semibold text-dark">{{ tc.expected_logic }}</div>
+                                <div class="small text-muted mt-1">{{ tc.expected_ml }}</div>
+                            </div>
+                        </div>
+
+                        <!-- Salida Obtenida (Sistema en Vivo) -->
+                        <div class="col-12 col-sm-6">
+                            <div class="p-2 rounded border border-{{ isPassed ? 'success' : 'danger' }}-subtle bg-{{ isPassed ? 'success' : 'danger' }}-subtle bg-opacity-25 h-100">
+                                <small class="fw-bold text-{{ isPassed ? 'success' : 'danger' }} text-uppercase d-block mb-1" style="font-size: 0.7rem;">
+                                    Salida Obtenida (Sistema en Vivo):
+                                </small>
+                                {% if tc.type == 'llm_guardrail' and llm %}
+                                    <div class="small fw-bold text-danger font-mono">
+                                        {{ llm.blocked ? 'BLOQUEO_GUARDRAIL_ACTIVO' : 'NO_BLOQUEADO' }}
+                                    </div>
+                                    <div class="small text-secondary mt-1">{{ llm.block_reason }}</div>
+                                {% elseif tc.type == 'llm_query' and llm %}
+                                    <div class="small fw-bold text-dark font-mono">
+                                        Situación: {{ llm.situation_code ?? 'GENERAL' }} ({{ llm.llm_mode }})
+                                    </div>
+                                    <div class="small text-secondary mt-1">
+                                        {{ llm.situation_identified }}{% if ml %} | ML: {{ ml.category }} ({{ ml.percentage }}%){% endif %}
+                                    </div>
+                                {% elseif logic and logic.triggered_rules|length > 0 %}
+                                    <div class="small fw-bold text-dark font-mono">
+                                        {% for r in logic.triggered_rules %}
+                                            <span class="me-1">{{ r.rule_id }}</span>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="small text-secondary mt-1">
+                                        {% if ml %}
+                                            ML: {{ ml.category }} ({{ ml.percentage }}% probabilidad)
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medida Orientativa Recomendada -->
+                    <div class="small text-secondary border-top pt-2">
+                        <strong class="text-danger"><i class="bi bi-arrow-right-circle me-1"></i>Orientación Institucional:</strong>
+                        {{ tc.expected_recommendation }}
+                    </div>
+                </div>
+
+                <!-- Footer del caso con link a alumno similar en MySQL si aplica -->
+                {% if st %}
+                    <div class="card-footer bg-light py-2 text-end">
+                        <a href="{{ path('app_student_show', {'id': st.id}) }}" class="btn btn-sm btn-link text-danger text-decoration-none p-0 small">
+                            Explorar caso similar en MySQL ({{ st.name }}) <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

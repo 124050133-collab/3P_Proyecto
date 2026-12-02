@@ -1,0 +1,465 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard Docente | Detección Temprana de Reprobación{% endblock %}
+
+{% block body %}
+<!-- Header del Dashboard -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h2 class="h3 fw-bold mb-1">
+            <i class="bi bi-speedometer2 text-danger me-2"></i>Dashboard de Orientación Académica
+        </h2>
+        <p class="text-muted mb-0">
+            Vista del docente <strong>{{ teacher.name }}</strong> ({{ teacher.payrollNumber }}) — {{ teacher.department }}
+        </p>
+    </div>
+
+    <!-- Filtro por Grupo Asignado -->
+    <div class="d-flex align-items-center gap-2">
+        <label for="groupFilter" class="form-label mb-0 small fw-bold text-secondary text-nowrap">Filtrar por Grupo:</label>
+        <form method="GET" action="{{ path('app_dashboard') }}" class="d-flex align-items-center gap-2">
+            <select name="group_id" id="groupFilter" class="form-select form-select-sm shadow-sm" onchange="this.form.submit()">
+                <option value="">-- Todos mis grupos asignados ({{ teacher_groups|length }}) --</option>
+                {% for grp in teacher_groups %}
+                    <option value="{{ grp.id }}" {% if selected_group_id == grp.id %}selected{% endif %}>
+                        {{ grp.code }} - {{ grp.subject.name }} ({{ grp.students|length }} alumnos)
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <!-- Card 1: Total Alumnos -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small text-uppercase fw-bold">Estudiantes Asignados</span>
+                    <div class="bg-primary-subtle text-primary p-2 rounded-3">
+                        <i class="bi bi-people-fill fs-5"></i>
+                    </div>
+                </div>
+                <div class="stat-card-val text-dark">{{ stats.total_students }}</div>
+                <small class="text-secondary"><i class="bi bi-mortarboard me-1"></i>En grupos activos del periodo</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Alumnos Propensos a Reprobar (Alerta ML) -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100 border-start border-4 border-danger">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-danger small text-uppercase fw-bold">Propensos a Reprobar</span>
+                    <div class="bg-danger-subtle text-danger p-2 rounded-3">
+                        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                    </div>
+                </div>
+                <div class="stat-card-val text-danger">{{ stats.prone_to_fail }}</div>
+                <small class="text-muted">
+                    <strong class="text-danger">{{ stats.high_risk }} Riesgo Alto</strong> | {{ stats.medium_risk }} Riesgo Medio (ML)
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3: Promedio General de Parciales -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100 border-start border-4 border-info">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small text-uppercase fw-bold">Promedio Parcial Grupal</span>
+                    <div class="bg-info-subtle text-info p-2 rounded-3">
+                        <i class="bi bi-graph-up fs-5"></i>
+                    </div>
+                </div>
+                <div class="stat-card-val text-info">{{ stats.avg_grade }} <span class="fs-6 text-muted">/ 10</span></div>
+                <small class="text-secondary"><i class="bi bi-calculator me-1"></i>Calificaciones de parciales 1 y 2</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 4: Asistencia Promedio -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card h-100 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small text-uppercase fw-bold">Asistencia Promedio</span>
+                    <div class="bg-success-subtle text-success p-2 rounded-3">
+                        <i class="bi bi-calendar-check-fill fs-5"></i>
+                    </div>
+                </div>
+                <div class="stat-card-val text-success">{{ stats.avg_attendance }}%</div>
+                <small class="text-secondary"><i class="bi bi-shield-check me-1"></i>Umbral mínimo institucional: 80%</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficas de Análisis Inteligente (Chart.js) -->
+<div class="row g-3 mb-4">
+    <!-- Gráfica 1: Distribución del Riesgo (Machine Learning) -->
+    <div class="col-12 col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span class="fw-bold"><i class="bi bi-pie-chart-fill text-danger me-2"></i>Predicción de Riesgo (Machine Learning)</span>
+                <span class="badge bg-light text-secondary border">Modelo Probabilístico</span>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center">
+                <div style="position: relative; height: 220px; width: 100%;">
+                    <canvas id="riskDonutChart"></canvas>
+                </div>
+                <div class="d-flex justify-content-around w-100 mt-3 pt-2 border-top text-center">
+                    <div>
+                        <span class="badge badge-risk-alto px-2 py-1">Alto: {{ stats.high_risk }}</span>
+                    </div>
+                    <div>
+                        <span class="badge badge-risk-medio px-2 py-1">Medio: {{ stats.medium_risk }}</span>
+                    </div>
+                    <div>
+                        <span class="badge badge-risk-bajo px-2 py-1">Bajo: {{ stats.low_risk }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfica 2: Incidencia de las 5 Situaciones Académicas (Lógica Proposicional) -->
+    <div class="col-12 col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span class="fw-bold"><i class="bi bi-bar-chart-steps text-primary me-2"></i>Incidencia de las 5 Situaciones Académicas</span>
+                <a href="{{ path('app_rules_engine') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">Ver Reglas Formales</a>
+            </div>
+            <div class="card-body">
+                <div style="position: relative; height: 240px; width: 100%;">
+                    <canvas id="situationsBarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla Principal: Estudiantes asignados al Profesor con Semáforo de Riesgo -->
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2">
+            <div>
+                <span class="fw-bold fs-6">
+                    <i class="bi bi-mortarboard-fill text-danger me-2"></i>Alumnos Asignados y Diagnóstico Temprano
+                </span>
+                <span class="badge bg-danger-subtle text-danger ms-2 fw-bold" id="visibleStudentsCount">{{ evaluated_students|length }} alumnos</span>
+            </div>
+            <div class="text-muted small">
+                <i class="bi bi-arrow-down-up me-1"></i>Ordenados por probabilidad de reprobación (Mayor riesgo primero)
+            </div>
+        </div>
+
+        <!-- Filtros Rápidos y Buscador en Vivo -->
+        <div class="row g-2 align-items-center pt-2 border-top">
+            <div class="col-12 col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                    <input type="text" id="tableSearchInput" class="form-control" placeholder="Buscar por nombre o matrícula..." onkeyup="filterStudentTable()">
+                </div>
+            </div>
+            <div class="col-12 col-md-7 d-flex justify-content-md-end gap-1 flex-wrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary active risk-filter-btn" onclick="filterByRisk('ALL', this)">
+                    Todos ({{ evaluated_students|length }})
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger risk-filter-btn" onclick="filterByRisk('PRONE', this)">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Propensos ({{ stats.prone_to_fail }})
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger risk-filter-btn" onclick="filterByRisk('ALTO', this)">
+                    Alto ({{ stats.high_risk }})
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-warning risk-filter-btn" onclick="filterByRisk('MEDIO', this)">
+                    Medio ({{ stats.medium_risk }})
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-success risk-filter-btn" onclick="filterByRisk('BAJO', this)">
+                    Bajo ({{ stats.low_risk }})
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="studentsTable">
+                <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-3 py-3">Estudiante</th>
+                        <th>Grupo / Materia</th>
+                        <th class="text-center">Parciales</th>
+                        <th class="text-center">Asistencia</th>
+                        <th class="text-center">Tareas</th>
+                        <th class="text-center">Riesgo Reprobación (ML)</th>
+                        <th>Diagnóstico (Lógica Proposicional)</th>
+                        <th class="text-end pe-3">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in evaluated_students %}
+                        {% set st = item.student %}
+                        {% set ml = item.ml %}
+                        {% set logic = item.logic %}
+                        <tr class="student-row {% if ml.category == 'ALTO' %}table-danger-subtle{% elseif ml.category == 'MEDIO' %}table-warning-subtle{% endif %}"
+                            data-risk="{{ ml.category }}"
+                            data-name="{{ st.name|lower }}"
+                            data-matricula="{{ st.matricula }}">
+                            <!-- Datos del Alumno -->
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm"
+                                         style="width: 36px; height: 36px; background: {% if ml.category == 'ALTO' %}#dc2626{% elseif ml.category == 'MEDIO' %}#d97706{% else %}#16a34a{% endif %}; font-size: 0.85rem;">
+                                        {{ st.name|slice(0, 1) }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">{{ st.name }}</div>
+                                        <small class="text-muted font-mono" style="font-size: 0.78rem;">{{ st.matricula }}</small>
+                                        {% if st.worksJobs %}
+                                            <span class="badge bg-info-subtle text-info border border-info-subtle ms-1" style="font-size: 0.68rem;">Trabajador</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Grupo y Materia -->
+                            <td>
+                                {% for grp in st.groups %}
+                                    <span class="badge bg-dark-subtle text-dark border">{{ grp.code }}</span>
+                                    <div class="small text-muted text-truncate" style="max-width: 160px;">{{ grp.subject.name }}</div>
+                                {% endfor %}
+                            </td>
+
+                            <!-- Calificaciones de Parciales -->
+                            <td class="text-center">
+                                <span class="fw-bold {% if st.currentTermAverage < 7.0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ st.currentTermAverage }}
+                                </span>
+                                <div class="text-muted" style="font-size: 0.72rem;">
+                                    P1: {{ st.partialExam1 }} | P2: {{ st.partialExam2 }}
+                                </div>
+                            </td>
+
+                            <!-- Asistencia -->
+                            <td class="text-center" style="min-width: 110px;">
+                                <div class="d-flex align-items-center justify-content-center gap-1">
+                                    <span class="fw-bold {% if st.attendanceRate < 80.0 %}text-danger{% else %}text-dark{% endif %}">
+                                        {{ st.attendanceRate }}%
+                                    </span>
+                                    {% if st.attendanceRate < 80.0 %}
+                                        <i class="bi bi-exclamation-circle-fill text-danger small" title="Inasistencia crítica (<80%)"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="progress mt-1" style="height: 4px;">
+                                    <div class="progress-bar {% if st.attendanceRate < 80.0 %}bg-danger{% else %}bg-success{% endif %}"
+                                         role="progressbar" style="width: {{ st.attendanceRate }}%"></div>
+                                </div>
+                            </td>
+
+                            <!-- Tareas -->
+                            <td class="text-center">
+                                <span class="small fw-semibold {% if st.tasksDeliveryRate < 70.0 %}text-danger{% else %}text-secondary{% endif %}">
+                                    {{ st.tasksDeliveryRate }}%
+                                </span>
+                            </td>
+
+                            <!-- Machine Learning Risk Badge -->
+                            <td class="text-center">
+                                <span class="badge badge-risk-{{ ml.category|lower }} px-2 py-1 mb-1">
+                                    {{ ml.category }} ({{ ml.percentage }}%)
+                                </span>
+                                <div class="progress" style="height: 5px; width: 90px; margin: 0 auto;">
+                                    <div class="progress-bar bg-{{ ml.badge_class }}" role="progressbar" style="width: {{ ml.percentage }}%"></div>
+                                </div>
+                            </td>
+
+                            <!-- Situaciones y Reglas Detectadas -->
+                            <td>
+                                {% if logic.triggered_rules|length > 0 %}
+                                    <div class="d-flex flex-wrap gap-1">
+                                        {% for rule in logic.triggered_rules|slice(0, 2) %}
+                                            <span class="badge bg-{{ rule.severity }}-subtle text-{{ rule.severity }} border border-{{ rule.severity }}-subtle font-mono"
+                                                  title="{{ rule.conclusion }}">
+                                                {{ rule.rule_id }}: {{ rule.formal_expression }}
+                                            </span>
+                                        {% endfor %}
+                                        {% if logic.triggered_rules|length > 2 %}
+                                            <span class="badge bg-light text-muted border">+{{ logic.triggered_rules|length - 2 }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="small text-secondary text-truncate mt-1" style="max-width: 250px;">
+                                        {{ logic.triggered_rules[0].conclusion }}
+                                    </div>
+                                {% else %}
+                                    <span class="text-success small"><i class="bi bi-check-circle me-1"></i>Sin alertas críticas</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Botón de Acción -->
+                            <td class="text-end pe-3">
+                                <a href="{{ path('app_student_show', {'id': st.id}) }}" class="btn btn-sm btn-outline-danger shadow-sm">
+                                    <i class="bi bi-person-lines-fill me-1"></i>Diagnóstico
+                                </a>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                                No se encontraron estudiantes en el grupo seleccionado.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    let currentRiskFilter = 'ALL';
+
+    function filterByRisk(riskCategory, btnElement) {
+        currentRiskFilter = riskCategory;
+        document.querySelectorAll('.risk-filter-btn').forEach(b => b.classList.remove('active'));
+        if (btnElement) {
+            btnElement.classList.add('active');
+        }
+        applyFilters();
+    }
+
+    function filterStudentTable() {
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const query = document.getElementById('tableSearchInput') ? document.getElementById('tableSearchInput').value.toLowerCase().trim() : '';
+        const rows = document.querySelectorAll('.student-row');
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            const rowRisk = row.getAttribute('data-risk');
+            const rowName = row.getAttribute('data-name');
+            const rowMat = row.getAttribute('data-matricula');
+
+            // Filtro de Riesgo
+            let matchesRisk = false;
+            if (currentRiskFilter === 'ALL') {
+                matchesRisk = true;
+            } else if (currentRiskFilter === 'PRONE') {
+                matchesRisk = (rowRisk === 'ALTO' || rowRisk === 'MEDIO');
+            } else {
+                matchesRisk = (rowRisk === currentRiskFilter);
+            }
+
+            // Filtro de Búsqueda
+            let matchesQuery = true;
+            if (query !== '') {
+                matchesQuery = rowName.includes(query) || rowMat.includes(query);
+            }
+
+            if (matchesRisk && matchesQuery) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        const countBadge = document.getElementById('visibleStudentsCount');
+        if (countBadge) {
+            countBadge.textContent = `${visibleCount} alumnos`;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        // 1. Gráfica de Dona: Distribución de Riesgo de Reprobación por Machine Learning
+        const ctxDonut = document.getElementById('riskDonutChart');
+        if (ctxDonut) {
+            new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Riesgo Alto', 'Riesgo Medio', 'Riesgo Bajo'],
+                    datasets: [{
+                        data: [{{ stats.high_risk }}, {{ stats.medium_risk }}, {{ stats.low_risk }}],
+                        backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15,
+                                font: { family: 'Inter', size: 12 }
+                            }
+                        }
+                    },
+                    cutout: '68%'
+                }
+            });
+        }
+
+        // 2. Gráfica de Barras: Incidencia de las 5 Situaciones Académicas
+        const ctxBar = document.getElementById('situationsBarChart');
+        if (ctxBar) {
+            new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        'SIT-01: Riesgo Reprobación',
+                        'SIT-02: Prerrequisitos',
+                        'SIT-03: Hábitos/Tiempo',
+                        'SIT-04: Métodos Estudio',
+                        'SIT-05: Empleo/Carga'
+                    ],
+                    datasets: [{
+                        label: 'Alumnos afectados',
+                        data: [
+                            {{ stats.situations_summary.SIT_1 }},
+                            {{ stats.situations_summary.SIT_2 }},
+                            {{ stats.situations_summary.SIT_3 }},
+                            {{ stats.situations_summary.SIT_4 }},
+                            {{ stats.situations_summary.SIT_5 }}
+                        ],
+                        backgroundColor: [
+                            'rgba(239, 68, 68, 0.85)',
+                            'rgba(249, 115, 22, 0.85)',
+                            'rgba(245, 158, 11, 0.85)',
+                            'rgba(59, 130, 246, 0.85)',
+                            'rgba(139, 92, 246, 0.85)'
+                        ],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Barras horizontales para lectura cómoda de títulos
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

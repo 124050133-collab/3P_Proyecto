@@ -1,0 +1,403 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Diagnóstico Inteligente: {{ student.name }} | UPQ{% endblock %}
+
+{% block body %}
+<!-- Navegación y Encabezado del Alumno -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <a href="{{ path('app_dashboard') }}" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="bi bi-arrow-left me-1"></i>Volver al Dashboard
+        </a>
+        <h2 class="h3 fw-bold mb-1">
+            <i class="bi bi-person-badge text-danger me-2"></i>Ficha y Diagnóstico de Orientación Académica
+        </h2>
+        <div class="text-muted small">
+            Estudiante: <strong>{{ student.name }}</strong> | Matrícula: <span class="font-mono">{{ student.matricula }}</span> | Cuatrimestre: {{ student.quarter }}°
+        </div>
+    </div>
+
+    <!-- Botón hacia el Chatbot LLM con contexto de este alumno -->
+    <a href="{{ path('app_advisor_chat', {'student_id': student.id}) }}" class="btn btn-danger shadow-sm">
+        <i class="bi bi-chat-quote-fill me-1"></i>Consultar Asistente LLM para este Alumno
+    </a>
+</div>
+
+<!-- Resumen Rápido del Alumno -->
+<div class="card mb-4 border-0 shadow-sm" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #ffffff;">
+    <div class="card-body p-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-12 col-md-4 border-end border-secondary">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow"
+                         style="width: 56px; height: 56px; background-color: {% if ml.category == 'ALTO' %}#ef4444{% elseif ml.category == 'MEDIO' %}#f59e0b{% else %}#10b981{% endif %}; font-size: 1.5rem;">
+                        {{ student.name|slice(0, 1) }}
+                    </div>
+                    <div>
+                        <h5 class="mb-0 fw-bold">{{ student.name }}</h5>
+                        <small class="text-secondary-emphasis">{{ student.email }}</small>
+                        <div class="mt-1">
+                            <span class="badge bg-secondary-subtle text-dark border">{{ student.matricula }}</span>
+                            {% if student.worksJobs %}
+                                <span class="badge bg-warning text-dark ms-1"><i class="bi bi-briefcase-fill me-1"></i>Trabaja</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Métricas Clave -->
+            <div class="col-12 col-md-8">
+                <div class="row g-2 text-center">
+                    <div class="col-6 col-sm-3">
+                        <div class="p-2 rounded bg-white bg-opacity-10">
+                            <div class="small text-light opacity-75">Promedio Parcial</div>
+                            <div class="fs-4 fw-bold {% if student.currentTermAverage < 7.0 %}text-danger{% else %}text-success{% endif %}">
+                                {{ student.currentTermAverage }}
+                            </div>
+                            <div style="font-size: 0.7rem;" class="text-secondary">P1: {{ student.partialExam1 }} | P2: {{ student.partialExam2 }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="p-2 rounded bg-white bg-opacity-10">
+                            <div class="small text-light opacity-75">Asistencia</div>
+                            <div class="fs-4 fw-bold {% if student.attendanceRate < 80.0 %}text-danger{% else %}text-success{% endif %}">
+                                {{ student.attendanceRate }}%
+                            </div>
+                            <div style="font-size: 0.7rem;" class="text-secondary">Mínimo: 80%</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="p-2 rounded bg-white bg-opacity-10">
+                            <div class="small text-light opacity-75">Tareas</div>
+                            <div class="fs-4 fw-bold text-white">{{ student.tasksDeliveryRate }}%</div>
+                            <div style="font-size: 0.7rem;" class="text-secondary">Entregas continuas</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="p-2 rounded bg-white bg-opacity-10">
+                            <div class="small text-light opacity-75">Riesgo (ML)</div>
+                            <div class="fs-4 fw-bold text-{% if ml.category == 'ALTO' %}danger{% elseif ml.category == 'MEDIO' %}warning{% else %}success{% endif %}">
+                                {{ ml.category }}
+                            </div>
+                            <div style="font-size: 0.7rem;" class="text-secondary">{{ ml.percentage }}% probabilidad</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- COLUMNA IZQUIERDA: Machine Learning y Explicabilidad -->
+    <div class="col-12 col-lg-6">
+        <!-- Tarjeta de Machine Learning -->
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light d-flex align-items-center justify-content-between">
+                <span class="fw-bold">
+                    <i class="bi bi-cpu-fill text-danger me-2"></i>Predicción de Machine Learning (Supervisado)
+                </span>
+                <span class="badge bg-secondary-subtle text-secondary font-mono">Confianza: {{ (ml.confidence * 100)|round }}%</span>
+            </div>
+            <div class="card-body">
+                <!-- Dial de Probabilidad -->
+                <div class="text-center p-3 rounded-3 mb-4 bg-light border">
+                    <div class="small text-muted text-uppercase fw-bold mb-1">Probabilidad Calculada de Reprobación / Abandono</div>
+                    <div class="display-4 fw-bold text-{{ ml.badge_class }}">{{ ml.percentage }}%</div>
+                    <span class="badge badge-risk-{{ ml.category|lower }} px-3 py-1 fs-6 mt-1">
+                        ESTRATO: RIESGO {{ ml.category }}
+                    </span>
+                    <div class="progress mt-3" style="height: 10px;">
+                        <div class="progress-bar bg-{{ ml.badge_class }}" role="progressbar" style="width: {{ ml.percentage }}%"></div>
+                    </div>
+                    <small class="text-muted d-block mt-2 font-mono" style="font-size: 0.78rem;">
+                        Función Sigmoide: σ(z) = 1 / (1 + e^(-z)) | Puntaje lineal z = {{ ml.linear_score }}
+                    </small>
+                </div>
+
+                <!-- Desglose de Factores Críticos (XAI / Explicabilidad) -->
+                <h6 class="fw-bold text-secondary text-uppercase mb-3" style="font-size: 0.8rem;">
+                    <i class="bi bi-sliders me-1"></i>Aportación de Características al Riesgo (XAI):
+                </h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm align-middle">
+                        <thead class="table-light small text-secondary">
+                            <tr>
+                                <th>Factor Académico</th>
+                                <th class="text-center">Estado</th>
+                                <th class="text-center">Peso Impacto</th>
+                                <th>Aportación Relativa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for factorName, data in ml.feature_contributions %}
+                                <tr>
+                                    <td class="small fw-semibold">{{ factorName }}</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-{% if data.factor in ['Crítico', 'Alto', 'Alerta', 'Deficiente'] %}danger-subtle text-danger{% else %}light text-secondary{% endif %} border">
+                                            {{ data.factor }}
+                                        </span>
+                                    </td>
+                                    <td class="text-center font-mono small">+{{ data.impact }}</td>
+                                    <td style="width: 35%;">
+                                        <div class="progress" style="height: 6px;">
+                                            <div class="progress-bar bg-danger" role="progressbar" style="width: {{ data.percent }}%"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Recomendaciones sugeridas por ML -->
+                <h6 class="fw-bold text-secondary text-uppercase mb-2" style="font-size: 0.8rem;">
+                    <i class="bi bi-lightbulb-fill text-warning me-1"></i>Acciones Preventivas del Algoritmo:
+                </h6>
+                <ul class="list-group list-group-flush small">
+                    {% for rec in ml.recommended_actions %}
+                        <li class="list-group-item px-0 py-2 d-flex align-items-start gap-2">
+                            <i class="bi bi-check2-circle text-success mt-1"></i>
+                            <span>{{ rec }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: Motor de Inferencia de Lógica Proposicional -->
+    <div class="col-12 col-lg-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-header bg-light d-flex align-items-center justify-content-between">
+                <span class="fw-bold">
+                    <i class="bi bi-diagram-3-fill text-primary me-2"></i>Inferencia por Lógica Proposicional
+                </span>
+                <span class="badge bg-primary-subtle text-primary border">Modus Ponens (P ∧ (P → Q) ⊢ Q)</span>
+            </div>
+            <div class="card-body">
+                <!-- Reglas de Producción Activadas -->
+                <h6 class="fw-bold text-secondary text-uppercase mb-3" style="font-size: 0.8rem;">
+                    <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Reglas Formales Activadas:
+                </h6>
+                {% if logic.triggered_rules|length > 0 %}
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        {% for rule in logic.triggered_rules %}
+                            <div class="p-3 rounded-3 border border-{{ rule.severity }}-subtle bg-{{ rule.severity }}-subtle bg-opacity-25">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <span class="badge bg-{{ rule.severity }} font-mono">{{ rule.rule_id }}: {{ rule.formal_expression }}</span>
+                                    <span class="badge bg-light text-secondary border small">{{ situations_catalog[rule.situation_id].code }}</span>
+                                </div>
+                                <div class="small fw-semibold text-dark mt-2 mb-1">
+                                    {{ rule.conclusion }}
+                                </div>
+                                <div class="text-secondary small mb-2">
+                                    <span class="fw-semibold">Premisa Verificada:</span> {{ rule.premise_description }}
+                                </div>
+                                <div class="p-2 rounded bg-white border border-light-subtle small text-dark">
+                                    <strong class="text-danger"><i class="bi bi-arrow-right-short"></i>Medida Orientativa:</strong> {{ rule.recommendation }}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-success d-flex align-items-center gap-2 mb-4">
+                        <i class="bi bi-check-circle-fill fs-4"></i>
+                        <div>El estudiante cumple todas las condiciones regulares de desempeño y hábitos de estudio.</div>
+                    </div>
+                {% endif %}
+
+                <!-- Tabla de Verdad de Proposiciones Atómicas -->
+                <h6 class="fw-bold text-secondary text-uppercase mb-2" style="font-size: 0.8rem;">
+                    <i class="bi bi-table me-1"></i>Valuación de Variables Proposicionales Atómicas:
+                </h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0" style="font-size: 0.82rem;">
+                        <thead class="table-light text-secondary">
+                            <tr>
+                                <th style="width: 45px;" class="text-center font-mono">Var</th>
+                                <th>Proposición Atómica</th>
+                                <th>Dato Observado</th>
+                                <th class="text-center" style="width: 75px;">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for key, prop in logic.atomic_propositions %}
+                                <tr class="{% if prop.val %}table-warning-subtle{% endif %}">
+                                    <td class="text-center font-mono fw-bold">{{ prop.symbol }}</td>
+                                    <td>{{ prop.name }}</td>
+                                    <td class="text-muted">{{ prop.detail }}</td>
+                                    <td class="text-center">
+                                        {% if prop.val %}
+                                            <span class="badge bg-danger font-mono">V (True)</span>
+                                        {% else %}
+                                            <span class="badge bg-light text-secondary border font-mono">F (False)</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PANEL DE SIMULACIÓN PEDAGÓGICA "¿Qué pasa si...?" -->
+<div class="card mt-4 border-primary-subtle shadow-sm">
+    <div class="card-header bg-primary-subtle bg-opacity-25 d-flex align-items-center justify-content-between">
+        <div>
+            <h5 class="mb-0 fw-bold text-primary">
+                <i class="bi bi-sliders2 me-2"></i>Simulador Pedagógico ("¿Qué pasa si el alumno mejora sus hábitos o notas?")
+            </h5>
+            <small class="text-muted">Ajusta los parámetros para observar en tiempo real cómo cambia la probabilidad de reprobación y se desactivan las alertas lógicas.</small>
+        </div>
+        <span class="badge bg-primary text-white">Interactividad en Tiempo Real</span>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ path('app_student_show', {'id': student.id}) }}">
+            <div class="row g-3">
+                <!-- Parcial 1 -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Calificación Parcial 1 (0 - 10):</label>
+                    <input type="number" step="0.1" min="0" max="10" name="partialExam1" class="form-control form-control-sm" value="{{ student.partialExam1 }}" required>
+                </div>
+
+                <!-- Parcial 2 -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Calificación Parcial 2 (0 - 10):</label>
+                    <input type="number" step="0.1" min="0" max="10" name="partialExam2" class="form-control form-control-sm" value="{{ student.partialExam2 }}" required>
+                </div>
+
+                <!-- Asistencia -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Asistencia a Clases (%):</label>
+                    <input type="number" step="1" min="0" max="100" name="attendanceRate" class="form-control form-control-sm" value="{{ student.attendanceRate }}" required>
+                </div>
+
+                <!-- Tareas -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Entrega de Tareas (%):</label>
+                    <input type="number" step="1" min="0" max="100" name="tasksDeliveryRate" class="form-control form-control-sm" value="{{ student.tasksDeliveryRate }}" required>
+                </div>
+
+                <!-- Horas de Estudio Semanales -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Horas de Estudio Semanal:</label>
+                    <input type="number" min="0" max="40" name="weeklyStudyHours" class="form-control form-control-sm" value="{{ student.weeklyStudyHours }}" required>
+                </div>
+
+                <!-- Materias Reprobadas -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Materias Reprobadas (Arrastre):</label>
+                    <input type="number" min="0" max="10" name="failedCoursesCount" class="form-control form-control-sm" value="{{ student.failedCoursesCount }}" required>
+                </div>
+
+                <!-- Prerrequisitos pendientes -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Prerrequisitos Adeudados:</label>
+                    <input type="number" min="0" max="5" name="missingPrerequisitesCount" class="form-control form-control-sm" value="{{ student.missingPrerequisitesCount }}" required>
+                </div>
+
+                <!-- Método de Estudio -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Técnica de Aprendizaje:</label>
+                    <select name="studyMethod" class="form-select form-select-sm">
+                        <option value="activo" {% if student.studyMethod == 'activo' %}selected{% endif %}>Activo (Active Recall / Proyectos)</option>
+                        <option value="resumen" {% if student.studyMethod == 'resumen' %}selected{% endif %}>Resúmenes / Mapas</option>
+                        <option value="pasivo_memorizacion" {% if student.studyMethod == 'pasivo_memorizacion' %}selected{% endif %}>Pasivo (Relectura / Memorización)</option>
+                        <option value="ninguno" {% if student.studyMethod == 'ninguno' %}selected{% endif %}>Ninguno / Sin Técnica</option>
+                    </select>
+                </div>
+
+                <!-- Nivel de Estrés -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label small fw-bold">Nivel de Estrés:</label>
+                    <select name="emotionalStressLevel" class="form-select form-select-sm">
+                        <option value="bajo" {% if student.emotionalStressLevel == 'bajo' %}selected{% endif %}>Bajo</option>
+                        <option value="medio" {% if student.emotionalStressLevel == 'medio' %}selected{% endif %}>Medio</option>
+                        <option value="alto" {% if student.emotionalStressLevel == 'alto' %}selected{% endif %}>Alto</option>
+                    </select>
+                </div>
+
+                <!-- Flags booleanos -->
+                <div class="col-12 col-sm-6 col-md-3 d-flex flex-column justify-content-center">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="worksJobs" id="worksCheck" value="1" {% if student.worksJobs %}checked{% endif %}>
+                        <label class="form-check-label small fw-semibold" for="worksCheck">Estudiante con Empleo Activo</label>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3 d-flex flex-column justify-content-center">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="hasStudyPlan" id="planCheck" value="1" {% if student.hasStudyPlan %}checked{% endif %}>
+                        <label class="form-check-label small fw-semibold" for="planCheck">Cuenta con Plan de Estudio</label>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary btn-sm w-100 shadow-sm">
+                        <i class="bi bi-arrow-repeat me-1"></i>Recalcular Diagnóstico
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Historial de Diagnósticos Guardados en MySQL -->
+<div class="card mt-4 shadow-sm">
+    <div class="card-header bg-white d-flex align-items-center justify-content-between">
+        <span class="fw-bold"><i class="bi bi-clock-history text-danger me-2"></i>Historial de Diagnósticos Persistidos en MySQL</span>
+        <span class="badge bg-light text-secondary border">Tabla: diagnosticos_academicos</span>
+    </div>
+    <div class="card-body p-0">
+        {% if diagnostic_history is defined and diagnostic_history|length > 0 %}
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light small text-secondary text-uppercase">
+                        <tr>
+                            <th class="ps-3 py-2">Fecha y Hora</th>
+                            <th class="text-center">Riesgo ML</th>
+                            <th>Reglas Activadas</th>
+                            <th>Observación / Orientación LLM</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rep in diagnostic_history %}
+                            <tr>
+                                <td class="ps-3 small font-mono">{{ rep.evaluatedAt|date('Y-m-d H:i') }}</td>
+                                <td class="text-center">
+                                    <span class="badge badge-risk-{{ rep.mlRiskCategory|lower }}">
+                                        {{ rep.mlRiskCategory }} ({{ (rep.mlRiskScore * 100)|round(1) }}%)
+                                    </span>
+                                </td>
+                                <td>
+                                    {% for r in rep.triggeredRules %}
+                                        <span class="badge bg-light text-dark border font-mono small">{{ r.rule_id }}</span>
+                                    {% endfor %}
+                                </td>
+                                <td class="small text-muted">
+                                    {% if rep.llmFeedback %}
+                                        {{ rep.llmFeedback|slice(0, 110) }}...
+                                    {% elseif rep.recommendations|length > 0 %}
+                                        {{ rep.recommendations[0] }}
+                                    {% else %}
+                                        Recálculo desde simulador pedagógico
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="p-3 text-center text-muted small">
+                <i class="bi bi-database me-1"></i>Aún no se han guardado evaluaciones históricas para este alumno. Modifica variables arriba o consúltalo en el Asistente LLM para registrar una instantánea en MySQL.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
