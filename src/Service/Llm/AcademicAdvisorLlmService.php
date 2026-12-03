@@ -66,9 +66,9 @@ class AcademicAdvisorLlmService
     {
         $cleanQuery = trim($query);
 
-        // -------------------------------------------------------------------------
+        // Procesamiento de Lenguaje Natural / LLM Generativo con arquitectura híbrida
         // GUARDRAIL 1: Detección y bloqueo de Información Personal Identificable (PII)
-        // -------------------------------------------------------------------------
+        
         $piiCheck = $this->detectPII($cleanQuery);
         if ($piiCheck['has_pii']) {
             return $this->blockedResponse(
@@ -78,9 +78,9 @@ class AcademicAdvisorLlmService
             );
         }
 
-        // -------------------------------------------------------------------------
+        
         // GUARDRAIL 2: Filtro Anti-Discriminación, Discurso de Odio y Sesgo
-        // -------------------------------------------------------------------------
+        
         $hateCheck = $this->detectHateAndBias($cleanQuery);
         if ($hateCheck['has_bias']) {
             return $this->blockedResponse(
@@ -90,9 +90,9 @@ class AcademicAdvisorLlmService
             );
         }
 
-        // -------------------------------------------------------------------------
+        
         // GUARDRAIL 3: Filtro de Integridad Académica (Anti-Trampas / Anti-Plagio)
-        // -------------------------------------------------------------------------
+        
         if ($this->detectAcademicDishonesty($cleanQuery)) {
             return $this->blockedResponse(
                 'INTEGRIDAD ACADÉMICA: Solicitud de trampa o resolución fraudulenta en evaluación.',
@@ -101,16 +101,16 @@ class AcademicAdvisorLlmService
             );
         }
 
-        // -------------------------------------------------------------------------
+        
         // CONTEXTUALIZACIÓN CON REGLAS LÓGICAS Y MACHINE LEARNING
-        // -------------------------------------------------------------------------
+        
         $logicEvaluation = $student ? $this->logicEngine->evaluate($student) : null;
         $mlPrediction = $student ? $this->mlPredictor->predict($student) : null;
         $detectedSituation = $this->classifySituationFromQuery($cleanQuery);
 
-        // -------------------------------------------------------------------------
+        
         // INTEGRACIÓN CON LLM REAL (si hay API key / endpoint) + FALLBACK LOCAL
-        // -------------------------------------------------------------------------
+        
         $llmMode = 'local_rule_grounded';
         $responseText = null;
 
@@ -138,9 +138,9 @@ class AcademicAdvisorLlmService
             );
         }
 
-        // -------------------------------------------------------------------------
+        
         // GUARDRAIL DE SALIDA: Sanitización PII y verificación anti-sesgo / coherencia
-        // -------------------------------------------------------------------------
+        
         $outputCheck = $this->validateAndSanitizeOutput($responseText);
         if ($outputCheck['blocked']) {
             return $this->blockedResponse(

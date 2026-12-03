@@ -57,11 +57,11 @@ class AcademicRiskPredictor
      */
     public function predict(Student $student): array
     {
-        // ---------------------------------------------------------------------------------
+        // Basada en un modelo de Regresión Logística Multivariada (lineal ponderada + activacion SIGMOIDE)
         // PASO 1: Extracción y normalización del vector de características X
         // Utilizamos normalización Min-Max para escalar las variables a un rango comparable [0, 1],
         // asegurando que una variable de escala grande (como las horas o porcentajes) no opaque a otras.
-        // ---------------------------------------------------------------------------------
+        
         $p1 = $student->getPartialExam1();
         $p2 = $student->getPartialExam2();
         $currentAvg = ($p1 + $p2) / 2.0;
@@ -107,11 +107,11 @@ class AcademicRiskPredictor
 
         $featNoStudyPlan = !$student->isHasStudyPlan() ? 0.50 : 0.0;
 
-        // ---------------------------------------------------------------------------------
+        
         // PASO 2: Combinación lineal ponderada (Z = W^T * X + Bias)
         // Utilizamos coeficientes calculados con base en la teoría de factores predictores de abandono:
         // El promedio y la inasistencia son los mayores predictores empíricos en educación universitaria.
-        // ---------------------------------------------------------------------------------
+        
         $weights = [
             'academic_score'   => 2.80, // Gran impacto de las notas parciales
             'absence_score'    => 2.40, // Gran impacto de las faltas (filtro de derecho a examen)
@@ -139,17 +139,17 @@ class AcademicRiskPredictor
             + ($weights['method_deficit'] * $featStudyMethod)
             + ($weights['plan_deficit']   * $featNoStudyPlan);
 
-        // ---------------------------------------------------------------------------------
+        
         // PASO 3: Activación No Lineal mediante Función Sigmoide
         // Utilizamos la función Sigmoide logística σ(z) para mapear la salida a una probabilidad real [0, 1].
-        // ---------------------------------------------------------------------------------
+        
         $probability = 1.0 / (1.0 + exp(-$linearCombination));
         $probability = round(max(0.02, min(0.98, $probability)), 3); // Margen de regularización
 
-        // ---------------------------------------------------------------------------------
+        
         // PASO 4: Determinación de la categoría de riesgo
         // Utilizamos límites definidos para clasificar en tres estratos de intervención tutorial:
-        // ---------------------------------------------------------------------------------
+        
         if ($probability >= self::THRESHOLD_HIGH) {
             $category = 'ALTO';
             $badgeClass = 'danger';
@@ -161,11 +161,11 @@ class AcademicRiskPredictor
             $badgeClass = 'success';
         }
 
-        // ---------------------------------------------------------------------------------
+        
         // PASO 5: Desglose de Contribución de Características (Explicabilidad / XAI)
         // Utilizamos técnicas de explicabilidad (similares a SHAP values) para desglosar
         // qué factores aportaron más puntos al riesgo de reprobación calculado.
-        // ---------------------------------------------------------------------------------
+        
         $contributions = [
             'Bajo Promedio en Parciales' => [
                 'factor' => $currentAvg < 7.0 ? 'Crítico' : 'Normal',
@@ -199,9 +199,9 @@ class AcademicRiskPredictor
             ],
         ];
 
-        // ---------------------------------------------------------------------------------
+        
         // PASO 6: Generación de Acciones Preventivas Recomendadas por Machine Learning
-        // ---------------------------------------------------------------------------------
+        
         $recommendedActions = [];
         if ($currentAvg < 7.0) {
             $recommendedActions[] = 'Asignar taller de asesoría académica obligatoria con el docente titular.';

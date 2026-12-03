@@ -70,6 +70,7 @@ class PropositionalLogicEngine
      */
     public function evaluate(Student $student): array
     {
+        // Lógia Proposicional usando reglas de producción
         // 1. EVALUACIÓN DE PROPOSICIONES ATÓMICAS (Verdad o Falsedad)
         $atomicPropositions = $this->extractAtomicPropositions($student);
 
